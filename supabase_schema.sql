@@ -15,7 +15,6 @@ DROP FUNCTION IF EXISTS fn_deduct_inventory() CASCADE;
 DROP TABLE IF EXISTS payments CASCADE;
 DROP TABLE IF EXISTS order_items CASCADE;
 DROP TABLE IF EXISTS orders CASCADE;
-DROP TABLE IF EXISTS prescriptions CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS batch_inventory CASCADE;
 DROP TABLE IF EXISTS products CASCADE;
@@ -50,7 +49,6 @@ CREATE TABLE products (
     product_name TEXT NOT NULL,
     category_id BIGINT REFERENCES categories(category_id) ON DELETE RESTRICT,
     manufacturer_id BIGINT REFERENCES manufacturers(manufacturer_id) ON DELETE RESTRICT,
-    requires_prescription BOOLEAN DEFAULT FALSE,
     dosage_form TEXT,
     strength TEXT,
     unit_price NUMERIC(10,2) NOT NULL CHECK (unit_price >= 0),
@@ -79,22 +77,10 @@ CREATE TABLE users (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Prescriptions
-CREATE TABLE prescriptions (
-    prescription_id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    doctor_name TEXT,
-    file_path TEXT NOT NULL,
-    status TEXT CHECK (status IN ('Pending', 'Approved', 'Rejected')) DEFAULT 'Pending',
-    verified_by BIGINT REFERENCES users(user_id) ON DELETE SET NULL,
-    uploaded_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Orders (prescription_id is optional to allow open/unrestricted customer ordering)
+-- Orders
 CREATE TABLE orders (
     order_id BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    prescription_id BIGINT REFERENCES prescriptions(prescription_id) ON DELETE SET NULL,
     total_amount NUMERIC(10,2) DEFAULT 0.00 CHECK (total_amount >= 0),
     order_status TEXT DEFAULT 'Placed' CHECK (order_status IN ('Placed', 'Processing', 'Dispatched', 'Delivered', 'Cancelled')),
     shipping_address TEXT NOT NULL,
@@ -153,7 +139,6 @@ SELECT
     p.dosage_form,
     p.strength,
     p.unit_price,
-    p.requires_prescription,
     c.category_id,
     c.category_name,
     m.manufacturer_id,
@@ -171,7 +156,6 @@ GROUP BY
     p.dosage_form, 
     p.strength, 
     p.unit_price, 
-    p.requires_prescription, 
     c.category_id, 
     c.category_name, 
     m.manufacturer_id, 
@@ -184,7 +168,6 @@ SELECT
     b.batch_number,
     p.product_id,
     p.product_name,
-    p.requires_prescription,
     m.name AS manufacturer_name,
     b.manufacturing_date,
     b.expiry_date,
@@ -230,17 +213,17 @@ INSERT INTO manufacturers (manufacturer_id, name, contact_email, contact_phone, 
 ON CONFLICT (manufacturer_id) DO NOTHING;
 
 -- Products (10 Core Medicines including Dolo 650, Augmentin, Becosules Z, etc.)
-INSERT INTO products (product_id, product_name, category_id, manufacturer_id, requires_prescription, dosage_form, strength, unit_price) VALUES
-(1, 'Augmentin 625 Duo Tablet', 1, 1, TRUE, 'Tablet', '625 mg', 204.50),
-(2, 'Dolo 650 Paracetamol Tablet', 1, 5, FALSE, 'Tablet', '650 mg', 33.60),
-(3, 'Azithral 500mg Tablet', 1, 2, TRUE, 'Tablet', '500 mg', 119.50),
-(4, 'Glycomet-500 SR Tablet', 6, 1, TRUE, 'Tablet', '500 mg SR', 45.00),
-(5, 'Telma 40mg Tablet', 1, 4, TRUE, 'Tablet', '40 mg', 142.00),
-(6, 'Dabur Chyawanprash 2X Immunity', 2, 3, FALSE, 'Paste / Jam', '1 kg Jar', 395.00),
-(7, 'Dabur Honitus Herbal Cough Syrup', 2, 3, FALSE, 'Syrup', '100 ml', 105.00),
-(8, 'Accu-Chek Active Blood Glucose Strips', 4, 4, FALSE, 'Strips Box', '50 Test Strips', 975.00),
-(9, 'Becosules Z Multivitamin Capsules', 3, 2, FALSE, 'Capsule', '20 Capsules', 48.50),
-(10, 'Dettol Antiseptic Disinfectant Liquid', 5, 2, FALSE, 'Liquid', '500 ml', 185.00)
+INSERT INTO products (product_id, product_name, category_id, manufacturer_id, dosage_form, strength, unit_price) VALUES
+(1, 'Augmentin 625 Duo Tablet', 1, 1, 'Tablet', '625 mg', 204.50),
+(2, 'Dolo 650 Paracetamol Tablet', 1, 5, 'Tablet', '650 mg', 33.60),
+(3, 'Azithral 500mg Tablet', 1, 2, 'Tablet', '500 mg', 119.50),
+(4, 'Glycomet-500 SR Tablet', 6, 1, 'Tablet', '500 mg SR', 45.00),
+(5, 'Telma 40mg Tablet', 1, 4, 'Tablet', '40 mg', 142.00),
+(6, 'Dabur Chyawanprash 2X Immunity', 2, 3, 'Paste / Jam', '1 kg Jar', 395.00),
+(7, 'Dabur Honitus Herbal Cough Syrup', 2, 3, 'Syrup', '100 ml', 105.00),
+(8, 'Accu-Chek Active Blood Glucose Strips', 4, 4, 'Strips Box', '50 Test Strips', 975.00),
+(9, 'Becosules Z Multivitamin Capsules', 3, 2, 'Capsule', '20 Capsules', 48.50),
+(10, 'Dettol Antiseptic Disinfectant Liquid', 5, 2, 'Liquid', '500 ml', 185.00)
 ON CONFLICT (product_id) DO NOTHING;
 
 -- Batch Inventory (Includes fresh batches, expiring soon, and low stock)
@@ -268,18 +251,10 @@ INSERT INTO users (user_id, full_name, email, password_hash, phone_number, role)
 (3, 'Debopriyo Admin', 'admin@curevia.com', 'scrypt:32768:8:1$m9lKZaPqjI8k31jN$37cbf8923a48e7186105c305c4ec98f3957ebf0518349247ea719f9570fa3f99dd92994e43e743a12a7a5078ee79ef1c469b6188e404bf078c5ce9d7ae2211bb', '+91-9900112233', 'Admin')
 ON CONFLICT (user_id) DO NOTHING;
 
--- Sample Prescriptions
-INSERT INTO prescriptions (prescription_id, user_id, doctor_name, file_path, status, verified_by, uploaded_at) VALUES
-(1, 1, 'Dr. Ananya Roy, MD (Pulmonology)', 'uploads/rx_sample_approved.pdf', 'Approved', 2, NOW() - INTERVAL '2 day'),
-(2, 1, 'Dr. Vikram Seth, MBBS (General Physician)', 'uploads/rx_sample_pending.pdf', 'Pending', NULL, NOW() - INTERVAL '3 hour'),
-(3, 1, 'Dr. Rajiv Menon, DM (Cardiology)', 'uploads/rx_sample_rejected.pdf', 'Rejected', 2, NOW() - INTERVAL '5 day')
-ON CONFLICT (prescription_id) DO NOTHING;
-
 -- Reset Sequences to current max id
 SELECT setval('categories_category_id_seq', (SELECT MAX(category_id) FROM categories));
 SELECT setval('manufacturers_manufacturer_id_seq', (SELECT MAX(manufacturer_id) FROM manufacturers));
 SELECT setval('products_product_id_seq', (SELECT MAX(product_id) FROM products));
 SELECT setval('batch_inventory_batch_id_seq', (SELECT MAX(batch_id) FROM batch_inventory));
 SELECT setval('users_user_id_seq', (SELECT MAX(user_id) FROM users));
-SELECT setval('prescriptions_prescription_id_seq', (SELECT MAX(prescription_id) FROM prescriptions));
 

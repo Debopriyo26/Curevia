@@ -86,7 +86,6 @@ MOCK_PRODUCTS = [
         "product_name": "Augmentin 625 Duo Tablet",
         "category_id": 1,
         "manufacturer_id": 1,
-        "requires_prescription": 1,
         "dosage_form": "Tablet",
         "strength": "625 mg",
         "unit_price": Decimal("204.50")
@@ -96,7 +95,6 @@ MOCK_PRODUCTS = [
         "product_name": "Dolo 650 Paracetamol Tablet",
         "category_id": 1,
         "manufacturer_id": 5,
-        "requires_prescription": 0,
         "dosage_form": "Tablet",
         "strength": "650 mg",
         "unit_price": Decimal("33.60")
@@ -106,7 +104,6 @@ MOCK_PRODUCTS = [
         "product_name": "Azithral 500mg Tablet",
         "category_id": 1,
         "manufacturer_id": 2,
-        "requires_prescription": 1,
         "dosage_form": "Tablet",
         "strength": "500 mg",
         "unit_price": Decimal("119.50")
@@ -116,7 +113,6 @@ MOCK_PRODUCTS = [
         "product_name": "Glycomet-500 SR Tablet",
         "category_id": 6,
         "manufacturer_id": 1,
-        "requires_prescription": 1,
         "dosage_form": "Tablet",
         "strength": "500 mg SR",
         "unit_price": Decimal("45.00")
@@ -126,7 +122,6 @@ MOCK_PRODUCTS = [
         "product_name": "Telma 40mg Tablet",
         "category_id": 1,
         "manufacturer_id": 4,
-        "requires_prescription": 1,
         "dosage_form": "Tablet",
         "strength": "40 mg",
         "unit_price": Decimal("142.00")
@@ -136,7 +131,6 @@ MOCK_PRODUCTS = [
         "product_name": "Dabur Chyawanprash 2X Immunity",
         "category_id": 2,
         "manufacturer_id": 3,
-        "requires_prescription": 0,
         "dosage_form": "Paste / Jam",
         "strength": "1 kg Jar",
         "unit_price": Decimal("395.00")
@@ -146,7 +140,6 @@ MOCK_PRODUCTS = [
         "product_name": "Dabur Honitus Herbal Cough Syrup",
         "category_id": 2,
         "manufacturer_id": 3,
-        "requires_prescription": 0,
         "dosage_form": "Syrup",
         "strength": "100 ml",
         "unit_price": Decimal("105.00")
@@ -156,7 +149,6 @@ MOCK_PRODUCTS = [
         "product_name": "Accu-Chek Active Blood Glucose Strips",
         "category_id": 4,
         "manufacturer_id": 4,
-        "requires_prescription": 0,
         "dosage_form": "Strips Box",
         "strength": "50 Test Strips",
         "unit_price": Decimal("975.00")
@@ -166,7 +158,6 @@ MOCK_PRODUCTS = [
         "product_name": "Becosules Z Multivitamin Capsules",
         "category_id": 3,
         "manufacturer_id": 2,
-        "requires_prescription": 0,
         "dosage_form": "Capsule",
         "strength": "20 Capsules",
         "unit_price": Decimal("48.50")
@@ -176,7 +167,6 @@ MOCK_PRODUCTS = [
         "product_name": "Dettol Antiseptic Disinfectant Liquid",
         "category_id": 5,
         "manufacturer_id": 2,
-        "requires_prescription": 0,
         "dosage_form": "Liquid",
         "strength": "500 ml",
         "unit_price": Decimal("185.00")
@@ -226,55 +216,12 @@ MOCK_USERS = [
     }
 ]
 
-MOCK_PRESCRIPTIONS = [
-    {
-        "prescription_id": 1,
-        "user_id": 1,
-        "customer_name": "Aarav Sharma",
-        "customer_email": "customer@curevia.com",
-        "customer_phone": "+91-9876543210",
-        "doctor_name": "Dr. Ananya Roy, MD (Pulmonology)",
-        "file_path": "uploads/rx_sample_approved.pdf",
-        "status": "Approved",
-        "verified_by": 2,
-        "verifier_name": "Dr. Sneha Patel",
-        "uploaded_at": datetime.now() - timedelta(days=2)
-    },
-    {
-        "prescription_id": 2,
-        "user_id": 1,
-        "customer_name": "Aarav Sharma",
-        "customer_email": "customer@curevia.com",
-        "customer_phone": "+91-9876543210",
-        "doctor_name": "Dr. Vikram Seth, MBBS (General Physician)",
-        "file_path": "uploads/rx_sample_pending.pdf",
-        "status": "Pending",
-        "verified_by": None,
-        "verifier_name": None,
-        "uploaded_at": datetime.now() - timedelta(hours=3)
-    },
-    {
-        "prescription_id": 3,
-        "user_id": 1,
-        "customer_name": "Aarav Sharma",
-        "customer_email": "customer@curevia.com",
-        "customer_phone": "+91-9876543210",
-        "doctor_name": "Dr. Rajiv Menon, DM (Cardiology)",
-        "file_path": "uploads/rx_sample_rejected.pdf",
-        "status": "Rejected",
-        "verified_by": 2,
-        "verifier_name": "Dr. Sneha Patel",
-        "uploaded_at": datetime.now() - timedelta(days=5)
-    }
-]
-
 MOCK_ORDERS = [
     {
         "order_id": 101,
         "user_id": 1,
         "customer_name": "Aarav Sharma",
         "customer_email": "customer@curevia.com",
-        "prescription_id": 1,
         "total_amount": Decimal("409.00"),
         "order_status": "Delivered",
         "shipping_address": "Flat 402, Green Glen Heights, Outer Ring Road, Bangalore - 560103",
@@ -283,7 +230,6 @@ MOCK_ORDERS = [
         "payment_status": "Completed",
         "transaction_reference": "PAY-CUR-982143",
         "product_name": "Augmentin 625 Duo Tablet",
-        "requires_prescription": 1,
         "batch_number": "AUG-2025-A1",
         "expiry_date": str(TODAY + timedelta(days=420)),
         "quantity": 2,
@@ -295,7 +241,6 @@ MOCK_ORDERS = [
         "user_id": 1,
         "customer_name": "Aarav Sharma",
         "customer_email": "customer@curevia.com",
-        "prescription_id": None,
         "total_amount": Decimal("100.80"),
         "order_status": "Dispatched",
         "shipping_address": "Flat 402, Green Glen Heights, Outer Ring Road, Bangalore - 560103",
@@ -304,7 +249,6 @@ MOCK_ORDERS = [
         "payment_status": "Completed",
         "transaction_reference": "PAY-CUR-771204",
         "product_name": "Dolo 650 Paracetamol Tablet",
-        "requires_prescription": 0,
         "batch_number": "DLO-2025-X1",
         "expiry_date": str(TODAY + timedelta(days=660)),
         "quantity": 3,
@@ -425,7 +369,7 @@ def _build_category_tree(raw_cats):
     return {"categories": roots, "flat": raw_cats}
 
 
-def get_products(category_id=None, search=None, rx=None):
+def get_products(category_id=None, search=None):
     """Fetches catalog products with dynamic filtering."""
     client = get_supabase_client()
     if client:
@@ -435,8 +379,6 @@ def get_products(category_id=None, search=None, rx=None):
                 query = query.eq("category_id", category_id)
             if search:
                 query = query.ilike("product_name", f"%{search}%")
-            if rx is not None and rx != "":
-                query = query.eq("requires_prescription", bool(int(rx)))
 
             res = query.order("product_name").execute()
             if res.data:
@@ -459,7 +401,6 @@ def get_products(category_id=None, search=None, rx=None):
             "dosage_form": p["dosage_form"],
             "strength": p["strength"],
             "unit_price": p["unit_price"],
-            "requires_prescription": bool(p["requires_prescription"]),
             "category_id": p["category_id"],
             "category_name": cat_map.get(p["category_id"], "General Healthcare"),
             "manufacturer_id": p["manufacturer_id"],
@@ -476,10 +417,6 @@ def get_products(category_id=None, search=None, rx=None):
     if search:
         q = search.lower().strip()
         filtered = [item for item in filtered if q in item["product_name"].lower() or q in item["manufacturer_name"].lower()]
-
-    if rx is not None and rx != "":
-        rx_val = bool(int(rx))
-        filtered = [item for item in filtered if item["requires_prescription"] == rx_val]
 
     return filtered
 
@@ -516,104 +453,6 @@ def get_product_batches(prod_id):
         for b in MOCK_BATCHES
         if b["product_id"] == prod_id and b["expiry_date"] >= TODAY and b["stock_quantity"] > 0
     ]
-
-
-def get_prescriptions(status=None, user_id=None):
-    """Fetches submitted prescriptions with pharmacist audit metadata."""
-    client = get_supabase_client()
-    if client:
-        try:
-            query = client.table("prescriptions").select(
-                "prescription_id, user_id, doctor_name, file_path, status, verified_by, uploaded_at, users!prescriptions_user_id_fkey(full_name, email, phone_number)"
-            )
-            if status:
-                query = query.ilike("status", status)
-            if user_id:
-                query = query.eq("user_id", user_id)
-
-            res = query.order("uploaded_at", desc=True).execute()
-            if res.data:
-                cleaned = []
-                for r in res.data:
-                    u = r.get("users") or {}
-                    cleaned.append({
-                        "prescription_id": r["prescription_id"],
-                        "user_id": r["user_id"],
-                        "customer_name": u.get("full_name", "Customer"),
-                        "customer_email": u.get("email", ""),
-                        "customer_phone": u.get("phone_number", ""),
-                        "doctor_name": r["doctor_name"],
-                        "file_path": r["file_path"],
-                        "status": r["status"],
-                        "verified_by": r["verified_by"],
-                        "verifier_name": "Licensed Pharmacist" if r.get("verified_by") else None,
-                        "uploaded_at": r["uploaded_at"]
-                    })
-                return cleaned
-        except Exception as e:
-            logger.warning("[SUPABASE QUERY FAIL: prescriptions] %s", e)
-
-    rxs = copy.deepcopy(MOCK_PRESCRIPTIONS)
-    if status:
-        rxs = [r for r in rxs if r["status"].lower() == status.lower()]
-    if user_id:
-        rxs = [r for r in rxs if r["user_id"] == user_id]
-    return rxs
-
-
-def verify_prescription(rx_id, status, verifier_id):
-    """Updates prescription audit status in database and in memory."""
-    client = get_supabase_client()
-    if client:
-        try:
-            client.table("prescriptions") \
-                .update({"status": status, "verified_by": verifier_id}) \
-                .eq("prescription_id", rx_id) \
-                .execute()
-        except Exception as e:
-            logger.warning("[SUPABASE UPDATE FAIL: verify_prescription] %s", e)
-
-    # In-memory persistence
-    for r in MOCK_PRESCRIPTIONS:
-        if r["prescription_id"] == rx_id:
-            r["status"] = status
-            r["verified_by"] = verifier_id
-            r["verifier_name"] = "Dr. Sneha Patel"
-            break
-    return True
-
-
-def add_prescription(user_id, doctor_name, file_path):
-    """Inserts a newly uploaded customer prescription slip."""
-    client = get_supabase_client()
-    if client:
-        try:
-            res = client.table("prescriptions").insert({
-                "user_id": user_id,
-                "doctor_name": doctor_name,
-                "file_path": file_path,
-                "status": "Pending"
-            }).execute()
-            if res.data:
-                return res.data[0]["prescription_id"]
-        except Exception as e:
-            logger.warning("[SUPABASE INSERT FAIL: prescriptions] %s", e)
-
-    new_id = max((r["prescription_id"] for r in MOCK_PRESCRIPTIONS), default=10) + 1
-    MOCK_PRESCRIPTIONS.insert(0, {
-        "prescription_id": new_id,
-        "user_id": user_id,
-        "customer_name": "Valued Customer",
-        "customer_email": "customer@curevia.com",
-        "customer_phone": "+91-9876543210",
-        "doctor_name": doctor_name,
-        "file_path": file_path,
-        "status": "Pending",
-        "verified_by": None,
-        "verifier_name": None,
-        "uploaded_at": datetime.now()
-    })
-    return new_id
 
 
 def get_inventory_alerts(status_filter=None):
@@ -654,7 +493,6 @@ def get_inventory_alerts(status_filter=None):
             "batch_number": b["batch_number"],
             "product_id": b["product_id"],
             "product_name": p.get("product_name", "Medication"),
-            "requires_prescription": p.get("requires_prescription", 0),
             "manufacturer_name": mfg.get("name", "Certified Producer"),
             "manufacturing_date": str(b["manufacturing_date"]),
             "expiry_date": str(b["expiry_date"]),
@@ -705,10 +543,9 @@ def add_batch(product_id, batch_number, mfg_date, exp_date, stock_quantity):
 # UNRESTRICTED CHECKOUT & ORDER DISPENSING
 # ============================================================================
 
-def checkout_order(user_id, shipping_address, product_id, batch_id, quantity, prescription_id=None):
+def checkout_order(user_id, shipping_address, product_id, batch_id, quantity):
     """
     Executes customer checkout.
-    Prescription is 100% OPTIONAL to eliminate cart abandonment and barriers.
     Deducts stock automatically and records order line item and payment.
     """
     prod = next((p for p in MOCK_PRODUCTS if p["product_id"] == product_id), None)
@@ -738,7 +575,6 @@ def checkout_order(user_id, shipping_address, product_id, batch_id, quantity, pr
         try:
             ord_res = client.table("orders").insert({
                 "user_id": user_id,
-                "prescription_id": prescription_id if prescription_id else None,
                 "total_amount": float(total_amount),
                 "order_status": "Placed",
                 "shipping_address": shipping_address
@@ -775,7 +611,6 @@ def checkout_order(user_id, shipping_address, product_id, batch_id, quantity, pr
         "user_id": user_id,
         "customer_name": user["full_name"],
         "customer_email": user["email"],
-        "prescription_id": prescription_id,
         "total_amount": total_amount,
         "order_status": "Placed",
         "shipping_address": shipping_address,
@@ -784,7 +619,6 @@ def checkout_order(user_id, shipping_address, product_id, batch_id, quantity, pr
         "payment_status": "Completed",
         "transaction_reference": txn_ref,
         "product_name": prod["product_name"],
-        "requires_prescription": prod["requires_prescription"],
         "batch_number": batch["batch_number"],
         "expiry_date": str(batch["expiry_date"]),
         "quantity": quantity,
@@ -824,7 +658,6 @@ def get_admin_metrics():
     exp_count = sum(1 for b in MOCK_BATCHES if b["expiry_date"] < TODAY)
     soon_count = sum(1 for b in MOCK_BATCHES if 0 <= (b["expiry_date"] - TODAY).days <= 30)
     low_count = sum(1 for b in MOCK_BATCHES if b["stock_quantity"] <= 15)
-    pending_rx = sum(1 for r in MOCK_PRESCRIPTIONS if r["status"] == "Pending")
 
     daily_sales = [
         {"sale_date": str(TODAY - timedelta(days=2)), "total_orders": 1, "total_units_sold": 2, "total_revenue": Decimal("409.00"), "unique_customers": 1},
@@ -833,11 +666,11 @@ def get_admin_metrics():
     ]
 
     top_drugs = [
-        {"product_id": 1, "product_name": "Augmentin 625 Duo Tablet", "dosage_form": "Tablet", "requires_prescription": 1, "manufacturer_name": "Sun Pharma Laboratories Ltd", "units_sold": 45, "total_sales_val": Decimal("9202.50")},
-        {"product_id": 2, "product_name": "Dolo 650 Paracetamol Tablet", "dosage_form": "Tablet", "requires_prescription": 0, "manufacturer_name": "Micro Labs Ltd", "units_sold": 68, "total_sales_val": Decimal("2284.80")},
-        {"product_id": 8, "product_name": "Accu-Chek Active Blood Glucose Strips", "dosage_form": "Strips Box", "requires_prescription": 0, "manufacturer_name": "Dr. Reddy's Laboratories", "units_sold": 32, "total_sales_val": Decimal("31200.00")},
-        {"product_id": 6, "product_name": "Dabur Chyawanprash 2X Immunity", "dosage_form": "Paste / Jam", "requires_prescription": 0, "manufacturer_name": "Dabur India Ltd", "units_sold": 25, "total_sales_val": Decimal("9875.00")},
-        {"product_id": 9, "product_name": "Becosules Z Multivitamin Capsules", "dosage_form": "Capsule", "requires_prescription": 0, "manufacturer_name": "Cipla Ltd", "units_sold": 54, "total_sales_val": Decimal("2619.00")}
+        {"product_id": 1, "product_name": "Augmentin 625 Duo Tablet", "dosage_form": "Tablet", "manufacturer_name": "Sun Pharma Laboratories Ltd", "units_sold": 45, "total_sales_val": Decimal("9202.50")},
+        {"product_id": 2, "product_name": "Dolo 650 Paracetamol Tablet", "dosage_form": "Tablet", "manufacturer_name": "Micro Labs Ltd", "units_sold": 68, "total_sales_val": Decimal("2284.80")},
+        {"product_id": 8, "product_name": "Accu-Chek Active Blood Glucose Strips", "dosage_form": "Strips Box", "manufacturer_name": "Dr. Reddy's Laboratories", "units_sold": 32, "total_sales_val": Decimal("31200.00")},
+        {"product_id": 6, "product_name": "Dabur Chyawanprash 2X Immunity", "dosage_form": "Paste / Jam", "manufacturer_name": "Dabur India Ltd", "units_sold": 25, "total_sales_val": Decimal("9875.00")},
+        {"product_id": 9, "product_name": "Becosules Z Multivitamin Capsules", "dosage_form": "Capsule", "manufacturer_name": "Cipla Ltd", "units_sold": 54, "total_sales_val": Decimal("2619.00")}
     ]
 
     recent_orders = [
@@ -860,8 +693,7 @@ def get_admin_metrics():
             "critical_alerts": exp_count + soon_count,
             "expired_batches": exp_count,
             "expiring_soon_batches": soon_count,
-            "low_stock_batches": low_count,
-            "pending_prescriptions": pending_rx
+            "low_stock_batches": low_count
         },
         "daily_sales": daily_sales,
         "top_drugs": top_drugs,
@@ -944,6 +776,6 @@ def register_user(full_name, email, password_hash, phone_number, role):
 def execute_query(sql, params=None, fetchone=False, fetchall=False, commit=False):
     return None
 
-def execute_place_order(user_id, prescription_id, shipping_address, product_id, batch_id, quantity):
-    oid, _ = checkout_order(user_id, shipping_address, product_id, batch_id, quantity, prescription_id)
+def execute_place_order(user_id, shipping_address, product_id, batch_id, quantity):
+    oid, _ = checkout_order(user_id, shipping_address, product_id, batch_id, quantity)
     return oid

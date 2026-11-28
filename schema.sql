@@ -26,7 +26,6 @@ DROP TRIGGER IF EXISTS trg_before_order_item_insert;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS order_items;
 DROP TABLE IF EXISTS orders;
-DROP TABLE IF EXISTS prescriptions;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS batch_inventory;
 DROP TABLE IF EXISTS products;
@@ -60,13 +59,12 @@ CREATE TABLE manufacturers (
     address VARCHAR(255) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Table 3: Products (Core drug catalog with Rx requirements and pricing)
+-- Table 3: Products (Core drug catalog with pricing)
 CREATE TABLE products (
     product_id INT AUTO_INCREMENT PRIMARY KEY,
     product_name VARCHAR(200) NOT NULL,
     category_id INT NOT NULL,
     manufacturer_id INT NOT NULL,
-    requires_prescription BOOLEAN NOT NULL DEFAULT FALSE,
     dosage_form VARCHAR(50) NOT NULL,
     strength VARCHAR(50) NOT NULL,
     unit_price DECIMAL(10,2) NOT NULL,
@@ -112,32 +110,10 @@ CREATE TABLE users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Table 6: Prescriptions (Audit trail for uploaded doctor prescriptions)
-CREATE TABLE prescriptions (
-    prescription_id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    doctor_name VARCHAR(100) NOT NULL,
-    file_path VARCHAR(255) NOT NULL,
-    status ENUM('Pending', 'Approved', 'Rejected') NOT NULL DEFAULT 'Pending',
-    verified_by INT NULL,
-    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_prescriptions_user
-        FOREIGN KEY (user_id)
-        REFERENCES users(user_id)
-        ON DELETE CASCADE
-        ON UPDATE CASCADE,
-    CONSTRAINT fk_prescriptions_verifier
-        FOREIGN KEY (verified_by)
-        REFERENCES users(user_id)
-        ON DELETE SET NULL
-        ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Table 7: Orders (Core purchasing entity)
+-- Table 6: Orders (Core purchasing entity)
 CREATE TABLE orders (
     order_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
-    prescription_id INT NULL,
     total_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     order_status ENUM('Placed', 'Processing', 'Dispatched', 'Delivered', 'Cancelled') NOT NULL DEFAULT 'Placed',
     shipping_address TEXT NOT NULL,
@@ -147,11 +123,6 @@ CREATE TABLE orders (
         FOREIGN KEY (user_id)
         REFERENCES users(user_id)
         ON DELETE RESTRICT
-        ON UPDATE CASCADE,
-    CONSTRAINT fk_orders_prescription
-        FOREIGN KEY (prescription_id)
-        REFERENCES prescriptions(prescription_id)
-        ON DELETE SET NULL
         ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -249,7 +220,6 @@ DELIMITER $$
 
 CREATE PROCEDURE sp_PlaceOrder(
     IN p_user_id INT,
-    IN p_prescription_id INT,
     IN p_shipping_address TEXT,
     IN p_product_id INT,
     IN p_batch_id INT,
@@ -257,13 +227,10 @@ CREATE PROCEDURE sp_PlaceOrder(
     OUT p_order_id INT
 )
 proc_main: BEGIN
-    DECLARE v_requires_prescription BOOLEAN DEFAULT FALSE;
     DECLARE v_unit_price DECIMAL(10,2) DEFAULT 0.00;
     DECLARE v_batch_stock INT DEFAULT 0;
     DECLARE v_batch_expiry DATE;
     DECLARE v_batch_product_id INT;
-    DECLARE v_rx_status VARCHAR(20);
-    DECLARE v_rx_user_id INT;
     DECLARE v_total_amount DECIMAL(10,2) DEFAULT 0.00;
     DECLARE v_created_order_id INT DEFAULT 0;
     DECLARE v_txn_ref VARCHAR(100);
@@ -278,9 +245,9 @@ proc_main: BEGIN
     -- Start Atomic Database Transaction
     START TRANSACTION;
 
-    -- Step 1: Validate Product existence & prescription requirement
-    SELECT requires_prescription, unit_price
-    INTO v_requires_prescription, v_unit_price
+    -- Step 1: Validate Product existence
+    SELECT unit_price
+    INTO v_unit_price
     FROM products
     WHERE product_id = p_product_id;
 
@@ -316,40 +283,12 @@ proc_main: BEGIN
         SET MESSAGE_TEXT = 'Order failed: Insufficient batch stock.';
     END IF;
 
-    -- Step 3: Prescription Verification for restricted medications
-    IF v_requires_prescription = 1 THEN
-        IF p_prescription_id IS NULL OR p_prescription_id <= 0 THEN
-            SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Order failed: Prescription mandatory for this scheduled medication.';
-        END IF;
-
-        SELECT status, user_id
-        INTO v_rx_status, v_rx_user_id
-        FROM prescriptions
-        WHERE prescription_id = p_prescription_id;
-
-        IF v_rx_status IS NULL THEN
-            SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Order failed: Provided prescription record does not exist.';
-        END IF;
-
-        IF v_rx_user_id <> p_user_id THEN
-            SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Order failed: Prescription does not belong to the ordering user.';
-        END IF;
-
-        IF v_rx_status <> 'Approved' THEN
-            SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Order failed: Prescription has not been approved by a licensed pharmacist.';
-        END IF;
-    END IF;
-
-    -- Step 4: Calculate total price
+    -- Step 3: Calculate total price
     SET v_total_amount = v_unit_price * p_quantity;
 
-    -- Step 5: Insert Order record
-    INSERT INTO orders (user_id, prescription_id, total_amount, order_status, shipping_address)
-    VALUES (p_user_id, p_prescription_id, v_total_amount, 'Placed', p_shipping_address);
+    -- Step 4: Insert Order record
+    INSERT INTO orders (user_id, total_amount, order_status, shipping_address)
+    VALUES (p_user_id, v_total_amount, 'Placed', p_shipping_address);
 
     SET v_created_order_id = LAST_INSERT_ID();
 
@@ -383,7 +322,6 @@ SELECT
     p.dosage_form,
     p.strength,
     p.unit_price,
-    p.requires_prescription,
     c.category_id,
     c.category_name,
     m.manufacturer_id,
@@ -401,7 +339,6 @@ GROUP BY
     p.dosage_form, 
     p.strength, 
     p.unit_price, 
-    p.requires_prescription, 
     c.category_id, 
     c.category_name, 
     m.manufacturer_id, 
@@ -414,7 +351,6 @@ SELECT
     b.batch_number,
     p.product_id,
     p.product_name,
-    p.requires_prescription,
     m.name AS manufacturer_name,
     b.manufacturing_date,
     b.expiry_date,

@@ -5,18 +5,13 @@ Brand: Curevia | Tagline: Precision Care, Verified Deliveries
 
 Features:
 - Supabase (PostgreSQL) + PyMySQL + In-Memory Fallback multi-engine persistence via db.py
-- Unrestricted Customer Checkout (Rx attachment is 100% optional, eliminating barriers)
+- Direct, unrestricted customer checkout
 - Secure Staff Authentication with Secret Access Codes for Pharmacists and Admins
-- Purged all technical/developer jargon from client-facing responses
 """
 
 import os
-import uuid
-from decimal import Decimal
-from datetime import date, datetime
 from functools import wraps
 from flask import Flask, request, jsonify, render_template, redirect, url_for, session
-from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 
@@ -27,20 +22,10 @@ load_dotenv()
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "curevia_secure_session_key_2026")
-app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "static", "uploads")
-app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16 MB max prescription upload
-ALLOWED_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp"}
-
-# Ensure upload directory exists
-os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
 # Secret staff access codes
 PHARMACIST_CODES = ['PHARM-7021', 'RX-VERIFIED-2026', 'CLINIC-8841']
 ADMIN_CODES = ['ADMIN-SUPER-9901', 'CUREVIA-ROOT-2026']
-
-
-def allowed_file(filename):
-    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
 def get_current_user():
@@ -161,7 +146,7 @@ def inject_user_context():
 
 @app.route("/")
 def storefront_page():
-    """Customer-facing storefront with catalog, search, cart, and prescription upload."""
+    """Customer-facing storefront with catalog, search, and cart."""
     return render_template("index.html", active_page="store")
 
 
@@ -177,7 +162,7 @@ def auth_page():
 @app.route("/pharmacist")
 @role_required(["Pharmacist", "Admin"])
 def pharmacist_dashboard():
-    """Pharmacist Portal for prescription verification & batch inventory alerts."""
+    """Pharmacist Portal for batch registration & inventory vigilance alerts."""
     return render_template("pharmacist.html", active_page="pharmacist")
 
 
@@ -418,14 +403,12 @@ def get_products():
     Fetch catalog with dynamic filtering:
     - category_id
     - search keyword
-    - rx (prescription required: 1 or 0)
     """
     try:
         category_id = request.args.get("category_id", type=int)
         search_query = request.args.get("search", type=str, default="").strip()
-        rx_filter = request.args.get("rx", type=str)
 
-        products = db.get_products(category_id=category_id, search=search_query, rx=rx_filter)
+        products = db.get_products(category_id=category_id, search=search_query)
         return jsonify({"status": "success", "count": len(products), "products": products})
     except db.DatabaseConnectionError:
         raise
@@ -443,116 +426,6 @@ def get_product_batches(prod_id):
         raise
     except Exception as e:
         return jsonify({"status": "error", "message": "Could not retrieve batch availability."}), 500
-
-
-# ============================================================================
-# PRESCRIPTIONS & PHARMACIST WORKFLOW
-# ============================================================================
-
-@app.route("/api/prescriptions/upload", methods=["POST"])
-@login_required
-def upload_prescription():
-    """Upload customer prescription slip for verification."""
-    try:
-        user_id = session.get("user_id")
-        doctor_name = request.form.get("doctor_name", "").strip()
-
-        if not doctor_name:
-            return jsonify({"status": "error", "message": "Doctor or clinic name is mandatory."}), 400
-
-        if "prescription_file" not in request.files:
-            return jsonify({"status": "error", "message": "No prescription document attached."}), 400
-
-        file = request.files["prescription_file"]
-        if file.filename == "":
-            return jsonify({"status": "error", "message": "Please select a file to upload."}), 400
-
-        if not allowed_file(file.filename):
-            return jsonify({
-                "status": "error",
-                "message": "Invalid file format. Please upload a PDF, PNG, JPG, or WEBP file."
-            }), 400
-
-        ext = file.filename.rsplit(".", 1)[1].lower()
-        unique_name = f"rx_{user_id}_{uuid.uuid4().hex[:10]}.{ext}"
-        save_path = os.path.join(app.config["UPLOAD_FOLDER"], unique_name)
-        file.save(save_path)
-
-        relative_path = f"uploads/{unique_name}"
-        rx_id = db.add_prescription(user_id, doctor_name, relative_path)
-
-        return jsonify({
-            "status": "success",
-            "message": "Prescription submitted successfully. Our registered pharmacist will verify it shortly.",
-            "prescription": {
-                "prescription_id": rx_id,
-                "user_id": user_id,
-                "doctor_name": doctor_name,
-                "file_path": relative_path,
-                "status": "Pending"
-            }
-        }), 201
-    except db.DatabaseConnectionError:
-        raise
-    except Exception as e:
-        return jsonify({"status": "error", "message": "Prescription upload could not be processed."}), 500
-
-
-@app.route("/api/prescriptions", methods=["GET"])
-def get_prescriptions():
-    """
-    Fetch prescriptions.
-    Customers see their own prescriptions; Pharmacists and Admins see the verification queue.
-    """
-    try:
-        user_id = session.get("user_id")
-        user_role = session.get("role", "Customer")
-        status = request.args.get("status")
-
-        # Clean empty string status filter
-        if status == "" or status == "all" or status == "All":
-            status = None
-
-        target_user = None
-        if user_role == "Customer" or not user_role:
-            if not user_id:
-                return jsonify({"status": "success", "prescriptions": []})
-            target_user = user_id
-        elif request.args.get("user_id"):
-            target_user = request.args.get("user_id", type=int)
-
-        prescriptions = db.get_prescriptions(status=status, user_id=target_user)
-        return jsonify({"status": "success", "prescriptions": prescriptions})
-    except db.DatabaseConnectionError:
-        raise
-    except Exception as e:
-        return jsonify({"status": "error", "message": "Could not retrieve prescriptions."}), 500
-
-
-@app.route("/api/prescriptions/<int:rx_id>/verify", methods=["POST"])
-@role_required(["Pharmacist", "Admin"])
-def verify_prescription(rx_id):
-    """Pharmacist endpoint to approve or reject a prescription."""
-    try:
-        data = request.get_json() or {}
-        new_status = data.get("status")
-        verifier_id = session.get("user_id", 2)
-
-        if new_status not in ["Approved", "Rejected"]:
-            return jsonify({"status": "error", "message": "Status must be 'Approved' or 'Rejected'."}), 400
-
-        db.verify_prescription(rx_id, new_status, verifier_id)
-
-        return jsonify({
-            "status": "success",
-            "message": f"Prescription #{rx_id} successfully marked as {new_status}.",
-            "prescription_id": rx_id,
-            "new_status": new_status
-        })
-    except db.DatabaseConnectionError:
-        raise
-    except Exception as e:
-        return jsonify({"status": "error", "message": "Verification update failed."}), 500
 
 
 # ============================================================================
@@ -635,14 +508,10 @@ def add_inventory_batch():
 @app.route("/api/orders/checkout", methods=["POST"])
 @login_required
 def checkout_order():
-    """
-    Executes customer checkout.
-    Prescription attachment is completely OPTIONAL — customers can purchase unrestricted.
-    """
+    """Executes customer checkout directly without prescription requirements."""
     try:
         data = request.get_json() or {}
         user_id = session.get("user_id")
-        prescription_id = data.get("prescription_id")
         shipping_address = data.get("shipping_address", "").strip()
         product_id = data.get("product_id")
         batch_id = data.get("batch_id")
@@ -661,21 +530,12 @@ def checkout_order():
         except ValueError:
             return jsonify({"status": "error", "message": "Order quantity must be at least 1."}), 400
 
-        if not prescription_id or prescription_id == "null" or prescription_id == "":
-            prescription_id = None
-        else:
-            try:
-                prescription_id = int(prescription_id)
-            except ValueError:
-                prescription_id = None
-
         new_order_id, invoice = db.checkout_order(
             user_id=user_id,
             shipping_address=shipping_address,
             product_id=int(product_id),
             batch_id=int(batch_id),
-            quantity=quantity,
-            prescription_id=prescription_id
+            quantity=quantity
         )
 
         return jsonify({
@@ -689,7 +549,6 @@ def checkout_order():
         raise
     except Exception as e:
         raw_msg = str(e)
-        clean_msg = "Order placement could not be completed."
         if "expired" in raw_msg.lower():
             clean_msg = "Order rejected: Cannot dispense medication from an expired batch."
         elif "exceeds" in raw_msg.lower() or "insufficient" in raw_msg.lower():

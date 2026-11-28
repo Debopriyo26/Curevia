@@ -4,7 +4,7 @@
  * Precision Care, Verified Deliveries
  * 
  * Supports:
- * - Unrestricted customer checkout (prescription optional, zero friction)
+ * - Direct, unrestricted customer checkout
  * - Category dashboard header navigation sync
  * - Real-time stock display and multi-batch lot selection
  */
@@ -12,8 +12,6 @@
 let cart = JSON.parse(localStorage.getItem('curevia_cart') || '[]');
 let currentCategoryId = '';
 let activeSearchQuery = '';
-let activeRxFilter = '';
-let userPrescriptions = [];
 
 document.addEventListener('DOMContentLoaded', () => {
     initStore();
@@ -26,7 +24,6 @@ async function initStore() {
     setupCategoryNavEvents();
     await loadCategories();
     await loadProducts();
-    await loadCustomerPrescriptions();
 }
 
 // ============================================================================
@@ -129,7 +126,6 @@ async function loadCategories() {
 function setupFilterEvents() {
     const searchInput = document.getElementById('search-input');
     const clearSearchBtn = document.getElementById('clear-search-btn');
-    const rxFilterSelect = document.getElementById('rx-filter-select');
     const refreshCatalogBtn = document.getElementById('refresh-catalog-btn');
 
     let debounceTimer;
@@ -156,17 +152,9 @@ function setupFilterEvents() {
         });
     }
 
-    if (rxFilterSelect) {
-        rxFilterSelect.addEventListener('change', (e) => {
-            activeRxFilter = e.target.value;
-            loadProducts();
-        });
-    }
-
     if (refreshCatalogBtn) {
         refreshCatalogBtn.addEventListener('click', () => {
             loadProducts();
-            loadCustomerPrescriptions();
             showToast("Inventory synchronized.", "info");
         });
     }
@@ -190,8 +178,7 @@ async function loadProducts() {
     try {
         const res = await CureviaAPI.getProducts({
             category_id: currentCategoryId,
-            search: activeSearchQuery,
-            rx: activeRxFilter
+            search: activeSearchQuery
         });
 
         const products = res.products || [];
@@ -223,16 +210,9 @@ async function loadProducts() {
                             <span class="bg-emerald-50 text-emerald-800 text-[11px] font-semibold px-2.5 py-1 rounded-md">
                                 ${prod.category_name}
                             </span>
-                            ${prod.requires_prescription ? `
-                                <span class="bg-red-50 text-red-700 border border-red-200 text-[11px] px-2 py-0.5 rounded font-bold flex items-center space-x-1" title="Prescription Medicine (Optional doctor Rx verification)">
-                                    <i class="fa-solid fa-file-prescription text-xs"></i>
-                                    <span>Prescription Medicine</span>
-                                </span>
-                            ` : `
-                                <span class="bg-gray-100 text-gray-600 text-[11px] px-2 py-0.5 rounded font-medium">
-                                    Over-the-Counter (OTC)
-                                </span>
-                            `}
+                            <span class="bg-gray-100 text-gray-600 text-[11px] px-2 py-0.5 rounded font-medium">
+                                ${prod.dosage_form}
+                            </span>
                         </div>
 
                         <!-- Product Identity -->
@@ -268,7 +248,7 @@ async function loadProducts() {
 
                     </div>
 
-                    <!-- Pricing & Action (1-Click Add to Cart Allowed for All) -->
+                    <!-- Pricing & Action -->
                     <div class="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between">
                         <div>
                             <span class="text-[10px] text-gray-400 uppercase font-semibold">Price per unit</span>
@@ -287,7 +267,6 @@ async function loadProducts() {
                             data-product-id="${prod.product_id}"
                             data-product-name="${encodeURIComponent(prod.product_name)}"
                             data-unit-price="${prod.unit_price}"
-                            data-requires-rx="${prod.requires_prescription ? '1' : '0'}"
                             ${isOutOfStock ? 'disabled' : ''}
                         >
                             <i class="fa-solid fa-cart-plus"></i>
@@ -304,9 +283,8 @@ async function loadProducts() {
                 const prodId = parseInt(btn.getAttribute('data-product-id'));
                 const prodName = decodeURIComponent(btn.getAttribute('data-product-name'));
                 const unitPrice = parseFloat(btn.getAttribute('data-unit-price'));
-                const requiresRx = btn.getAttribute('data-requires-rx') === '1';
 
-                await addToCart(prodId, prodName, unitPrice, requiresRx);
+                await addToCart(prodId, prodName, unitPrice);
             });
         });
 
@@ -328,7 +306,7 @@ async function loadProducts() {
 // ============================================================================
 // CART MANAGEMENT & BATCH SELECTION
 // ============================================================================
-async function addToCart(productId, productName, unitPrice, requiresRx) {
+async function addToCart(productId, productName, unitPrice) {
     try {
         const res = await CureviaAPI.getProductBatches(productId);
         const batches = res.batches || [];
@@ -348,7 +326,6 @@ async function addToCart(productId, productName, unitPrice, requiresRx) {
                 productId,
                 productName,
                 unitPrice,
-                requiresRx,
                 quantity: 1,
                 batchId: selectedBatch.batch_id,
                 batchNumber: selectedBatch.batch_number,
@@ -377,7 +354,6 @@ function updateCartUI() {
     const container = document.getElementById('cart-items-container');
     const subtotalEl = document.getElementById('cart-subtotal');
     const totalEl = document.getElementById('cart-total-amount');
-    const rxNotice = document.getElementById('cart-rx-notice');
 
     const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
     if (badge) badge.textContent = totalCount;
@@ -395,17 +371,14 @@ function updateCartUI() {
         `;
         if (subtotalEl) subtotalEl.textContent = '₹0.00';
         if (totalEl) totalEl.textContent = '₹0.00';
-        if (rxNotice) rxNotice.classList.add('hidden');
         return;
     }
 
     let subtotal = 0;
-    let hasRxItem = false;
 
     container.innerHTML = cart.map((item, index) => {
         const itemTotal = item.unitPrice * item.quantity;
         subtotal += itemTotal;
-        if (item.requiresRx) hasRxItem = true;
 
         const batchOptions = (item.availableBatches || []).map(b => `
             <option value="${b.batch_id}" ${b.batch_id === item.batchId ? 'selected' : ''}>
@@ -419,9 +392,6 @@ function updateCartUI() {
                     <div>
                         <div class="flex items-center space-x-1.5">
                             <h4 class="text-xs font-bold text-gray-900">${item.productName}</h4>
-                            ${item.requiresRx ? `
-                                <span class="bg-red-50 text-red-700 border border-red-200 text-[10px] px-1.5 py-0.5 rounded font-extrabold">Rx</span>
-                            ` : ''}
                         </div>
                         <p class="text-xs text-gray-500 mt-0.5">₹${parseFloat(item.unitPrice).toFixed(2)} each</p>
                     </div>
@@ -455,16 +425,6 @@ function updateCartUI() {
 
     if (subtotalEl) subtotalEl.textContent = `₹${subtotal.toFixed(2)}`;
     if (totalEl) totalEl.textContent = `₹${subtotal.toFixed(2)}`;
-
-    // Optional prescription section in drawer
-    if (rxNotice) {
-        if (hasRxItem) {
-            rxNotice.classList.remove('hidden');
-            populateCartRxDropdown();
-        } else {
-            rxNotice.classList.add('hidden');
-        }
-    }
 
     container.querySelectorAll('.btn-remove-item').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -507,61 +467,6 @@ function updateCartUI() {
 }
 
 // ============================================================================
-// CUSTOMER PRESCRIPTIONS (OPTIONAL ATTACHMENT)
-// ============================================================================
-async function loadCustomerPrescriptions() {
-    try {
-        const authRes = await CureviaAPI.getMe();
-        if (!authRes.authenticated) {
-            const summaryEl = document.getElementById('active-rx-summary');
-            if (summaryEl) {
-                summaryEl.textContent = "Sign in to view your prescriptions";
-            }
-            return;
-        }
-
-        const res = await CureviaAPI.getPrescriptions();
-        userPrescriptions = res.prescriptions || [];
-
-        const approvedCount = userPrescriptions.filter(p => p.status === 'Approved').length;
-        const pendingCount = userPrescriptions.filter(p => p.status === 'Pending').length;
-
-        const summaryEl = document.getElementById('active-rx-summary');
-        if (summaryEl) {
-            if (userPrescriptions.length === 0) {
-                summaryEl.textContent = "No prescriptions on file";
-            } else {
-                summaryEl.textContent = `${approvedCount} Approved &bull; ${pendingCount} Under Review`;
-            }
-        }
-
-        populateCartRxDropdown();
-
-    } catch (err) {
-        console.warn("Could not load customer prescriptions:", err);
-    }
-}
-
-function populateCartRxDropdown() {
-    const rxSelect = document.getElementById('cart-prescription-select');
-    if (!rxSelect) return;
-
-    const approvedList = userPrescriptions.filter(p => p.status === 'Approved');
-
-    let options = '<option value="">-- No Prescription Attached (Proceed Directly) --</option>';
-    if (approvedList.length > 0) {
-        approvedList.forEach(rx => {
-            options += `<option value="${rx.prescription_id}">Rx #${rx.prescription_id} (${rx.doctor_name} - Approved)</option>`;
-        });
-    }
-
-    rxSelect.innerHTML = options;
-}
-
-// Exposed global refresh helper
-window.refreshCustomerPrescriptions = loadCustomerPrescriptions;
-
-// ============================================================================
 // CART DRAWER TOGGLES & CHECKOUT
 // ============================================================================
 function setupCartDrawerEvents() {
@@ -601,7 +506,7 @@ function closeCartDrawer() {
 }
 
 // ============================================================================
-// UNRESTRICTED ORDER PLACEMENT
+// ORDER PLACEMENT
 // ============================================================================
 async function executeOrderPlacement() {
     if (cart.length === 0) {
@@ -631,10 +536,6 @@ async function executeOrderPlacement() {
         return;
     }
 
-    // Prescription is 100% OPTIONAL — never block customer checkout!
-    const rxSelect = document.getElementById('cart-prescription-select');
-    const prescriptionId = rxSelect && rxSelect.value ? parseInt(rxSelect.value) : null;
-
     const placeOrderBtn = document.getElementById('btn-place-order');
     placeOrderBtn.disabled = true;
     placeOrderBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Processing Order...</span>';
@@ -643,7 +544,6 @@ async function executeOrderPlacement() {
         const targetItem = cart[0];
 
         const payload = {
-            prescription_id: prescriptionId,
             shipping_address: shippingAddress,
             product_id: targetItem.productId,
             batch_id: targetItem.batchId,

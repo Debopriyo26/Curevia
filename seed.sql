@@ -10,7 +10,7 @@ USE curevia_db;
 -- 1. Insert Categories (Hierarchical Tree)
 -- ----------------------------------------------------------------------------
 INSERT INTO categories (category_id, category_name, parent_id, description) VALUES
-(1, 'Prescription Medicines', NULL, 'Critical medications requiring valid doctor prescriptions for scheduled dispensing.'),
+(1, 'General Medicines', NULL, 'Essential daily pharmaceuticals, pain relief, and antipyretics.'),
 (2, 'Ayush', NULL, 'Traditional ayurvedic, homeopathic, unani, and herbal health solutions.'),
 (3, 'Devices & Monitors', NULL, 'Diagnostic equipment, self-care kits, glucometers, and digital thermometers.'),
 (4, 'Wellness & Nutrition', NULL, 'Dietary supplements, protein formulations, multivitamins, and immunity boosters.'),
@@ -18,7 +18,7 @@ INSERT INTO categories (category_id, category_name, parent_id, description) VALU
 
 -- Subcategories under root categories
 INSERT INTO categories (category_id, category_name, parent_id, description) VALUES
-(6, 'Antibiotics & Anti-Infectives', 1, 'Broad-spectrum antibacterial formulations strictly dispensed under prescription.'),
+(6, 'Antibiotics & Anti-Infectives', 1, 'Broad-spectrum antibacterial formulations.'),
 (7, 'Cardiovascular & Diabetes', 1, 'Chronic therapies for cardiac health, blood pressure, and glycemic maintenance.'),
 (8, 'Pain Relief & Analgesics', 1, 'Targeted pain management tablets, NSAIDs, and antipyretics.'),
 (9, 'Ayurvedic Tonics & Rasayana', 2, 'Authentic formulations for natural rejuvenation, digestion, and vitality.'),
@@ -38,31 +38,31 @@ INSERT INTO manufacturers (manufacturer_id, name, contact_email, contact_phone, 
 -- ----------------------------------------------------------------------------
 -- 3. Insert Products
 -- ----------------------------------------------------------------------------
-INSERT INTO products (product_id, product_name, category_id, manufacturer_id, requires_prescription, dosage_form, strength, unit_price) VALUES
--- Antibiotics & Anti-Infectives (Prescription Mandatory)
-(1, 'Augmentin 625 Duo Tablet', 6, 1, TRUE, 'Tablet', '625 mg', 204.50),
-(2, 'Azithral 500mg Tablet', 6, 2, TRUE, 'Tablet', '500 mg', 119.50),
+INSERT INTO products (product_id, product_name, category_id, manufacturer_id, dosage_form, strength, unit_price) VALUES
+-- Antibiotics & Anti-Infectives
+(1, 'Augmentin 625 Duo Tablet', 6, 1, 'Tablet', '625 mg', 204.50),
+(2, 'Azithral 500mg Tablet', 6, 2, 'Tablet', '500 mg', 119.50),
 
--- Cardiovascular & Diabetes (Prescription Mandatory)
-(3, 'Glycomet-500 SR Tablet', 7, 1, TRUE, 'Tablet', '500 mg SR', 45.00),
-(4, 'Telma 40mg Tablet', 7, 4, TRUE, 'Tablet', '40 mg', 142.00),
+-- Cardiovascular & Diabetes
+(3, 'Glycomet-500 SR Tablet', 7, 1, 'Tablet', '500 mg SR', 45.00),
+(4, 'Telma 40mg Tablet', 7, 4, 'Tablet', '40 mg', 142.00),
 
--- Pain Relief (OTC / Non-prescription)
-(5, 'Crocin 650 Advance Tablet', 8, 2, FALSE, 'Tablet', '650 mg', 32.50),
-(6, 'Combiflam Pain Relief Tablet', 8, 1, FALSE, 'Tablet', '400mg + 325mg', 48.00),
+-- Pain Relief
+(5, 'Crocin 650 Advance Tablet', 8, 2, 'Tablet', '650 mg', 32.50),
+(6, 'Combiflam Pain Relief Tablet', 8, 1, 'Tablet', '400mg + 325mg', 48.00),
 
--- Ayush (Herbal & Ayurvedic OTC)
-(7, 'Dabur Chyawanprash 2X Immunity', 9, 3, FALSE, 'Paste / Jam', '1 kg Jar', 395.00),
-(8, 'Dabur Honitus Herbal Cough Syrup', 9, 3, FALSE, 'Syrup', '100 ml', 105.00),
+-- Ayush (Herbal & Ayurvedic)
+(7, 'Dabur Chyawanprash 2X Immunity', 9, 3, 'Paste / Jam', '1 kg Jar', 395.00),
+(8, 'Dabur Honitus Herbal Cough Syrup', 9, 3, 'Syrup', '100 ml', 105.00),
 
 -- Devices & Monitors
-(9, 'Accu-Chek Active Blood Glucose Monitor', 10, 4, FALSE, 'Device Kit', 'Meter + 10 Strips', 1499.00),
+(9, 'Accu-Chek Active Blood Glucose Monitor', 10, 4, 'Device Kit', 'Meter + 10 Strips', 1499.00),
 
 -- Wellness & Nutrition
-(10, 'Becadexamin Daily Multivitamin', 11, 2, FALSE, 'Capsule', 'Softgel 30s', 52.00),
+(10, 'Becadexamin Daily Multivitamin', 11, 2, 'Capsule', 'Softgel 30s', 52.00),
 
 -- Personal Care & First Aid
-(11, 'Dettol Antiseptic Disinfectant Liquid', 12, 2, FALSE, 'Liquid', '500 ml', 185.00);
+(11, 'Dettol Antiseptic Disinfectant Liquid', 12, 2, 'Liquid', '500 ml', 185.00);
 
 -- ----------------------------------------------------------------------------
 -- 4. Insert Batch Inventory
@@ -121,19 +121,11 @@ INSERT INTO users (user_id, full_name, email, password_hash, phone_number, role)
 (3, 'Debopriyo Admin', 'admin@curevia.com', 'pbkdf2:sha256:600000$tQ0mUe0H$67fdf8bf2f7ebce1b2383842c3858022d8e411b5ffbfeb7f59d5718a287fa4be', '+91-9900112233', 'Admin');
 
 -- ----------------------------------------------------------------------------
--- 6. Insert Prescriptions
+-- 6. Insert Historical Orders, Order Items, and Payments for Analytics
 -- ----------------------------------------------------------------------------
-INSERT INTO prescriptions (prescription_id, user_id, doctor_name, file_path, status, verified_by, uploaded_at) VALUES
-(1, 1, 'Dr. Ananya Roy, MD (Pulmonology)', 'uploads/rx_sample_approved.pdf', 'Approved', 2, DATE_SUB(NOW(), INTERVAL 2 DAY)),
-(2, 1, 'Dr. Vikram Seth, MBBS (General Physician)', 'uploads/rx_sample_pending.pdf', 'Pending', NULL, DATE_SUB(NOW(), INTERVAL 3 HOUR)),
-(3, 1, 'Dr. Rajiv Menon, DM (Cardiology)', 'uploads/rx_sample_rejected.pdf', 'Rejected', 2, DATE_SUB(NOW(), INTERVAL 5 DAY));
-
--- ----------------------------------------------------------------------------
--- 7. Insert Historical Orders, Order Items, and Payments for Analytics
--- ----------------------------------------------------------------------------
--- Order 1: Placed 2 days ago (Approved Rx antibiotic purchase)
-INSERT INTO orders (order_id, user_id, prescription_id, total_amount, order_status, shipping_address, order_date) VALUES
-(101, 1, 1, 409.00, 'Delivered', 'Flat 402, Green Glen Heights, Outer Ring Road, Bangalore - 560103', DATE_SUB(NOW(), INTERVAL 2 DAY));
+-- Order 1: Placed 2 days ago
+INSERT INTO orders (order_id, user_id, total_amount, order_status, shipping_address, order_date) VALUES
+(101, 1, 409.00, 'Delivered', 'Flat 402, Green Glen Heights, Outer Ring Road, Bangalore - 560103', DATE_SUB(NOW(), INTERVAL 2 DAY));
 
 INSERT INTO order_items (order_item_id, order_id, product_id, batch_id, quantity, price_at_purchase) VALUES
 (1001, 101, 1, 1, 2, 204.50);
@@ -141,9 +133,9 @@ INSERT INTO order_items (order_item_id, order_id, product_id, batch_id, quantity
 INSERT INTO payments (payment_id, order_id, payment_method, payment_status, transaction_reference, paid_at) VALUES
 (501, 101, 'UPI', 'Completed', 'PAY-CUR-982143', DATE_SUB(NOW(), INTERVAL 2 DAY));
 
--- Order 2: Placed 1 day ago (OTC Wellness order)
-INSERT INTO orders (order_id, user_id, prescription_id, total_amount, order_status, shipping_address, order_date) VALUES
-(102, 1, NULL, 500.00, 'Dispatched', 'Flat 402, Green Glen Heights, Outer Ring Road, Bangalore - 560103', DATE_SUB(NOW(), INTERVAL 1 DAY));
+-- Order 2: Placed 1 day ago
+INSERT INTO orders (order_id, user_id, total_amount, order_status, shipping_address, order_date) VALUES
+(102, 1, 500.00, 'Dispatched', 'Flat 402, Green Glen Heights, Outer Ring Road, Bangalore - 560103', DATE_SUB(NOW(), INTERVAL 1 DAY));
 
 INSERT INTO order_items (order_item_id, order_id, product_id, batch_id, quantity, price_at_purchase) VALUES
 (1002, 102, 7, 11, 1, 395.00),
@@ -152,9 +144,9 @@ INSERT INTO order_items (order_item_id, order_id, product_id, batch_id, quantity
 INSERT INTO payments (payment_id, order_id, payment_method, payment_status, transaction_reference, paid_at) VALUES
 (502, 102, 'Credit Card', 'Completed', 'PAY-CUR-771204', DATE_SUB(NOW(), INTERVAL 1 DAY));
 
--- Order 3: Placed today (Diagnostic Device order)
-INSERT INTO orders (order_id, user_id, prescription_id, total_amount, order_status, shipping_address, order_date) VALUES
-(103, 1, NULL, 1551.00, 'Processing', 'Flat 402, Green Glen Heights, Outer Ring Road, Bangalore - 560103', NOW());
+-- Order 3: Placed today
+INSERT INTO orders (order_id, user_id, total_amount, order_status, shipping_address, order_date) VALUES
+(103, 1, 1551.00, 'Processing', 'Flat 402, Green Glen Heights, Outer Ring Road, Bangalore - 560103', NOW());
 
 INSERT INTO order_items (order_item_id, order_id, product_id, batch_id, quantity, price_at_purchase) VALUES
 (1004, 103, 9, 13, 1, 1499.00),

@@ -71,35 +71,11 @@ const CureviaAPI = (() => {
             const query = new URLSearchParams();
             if (params.category_id) query.append('category_id', params.category_id);
             if (params.search) query.append('search', params.search);
-            if (params.rx !== undefined && params.rx !== '') query.append('rx', params.rx);
             const qs = query.toString() ? `?${query.toString()}` : '';
             return request(`/products${qs}`);
         },
 
         getProductBatches: (productId) => request(`/products/${productId}/batches`),
-
-        // Prescriptions
-        uploadPrescription: (formData) => {
-            return request('/prescriptions/upload', {
-                method: 'POST',
-                body: formData
-            });
-        },
-
-        getPrescriptions: (params = {}) => {
-            const query = new URLSearchParams();
-            if (params.status) query.append('status', params.status);
-            if (params.user_id) query.append('user_id', params.user_id);
-            const qs = query.toString() ? `?${query.toString()}` : '';
-            return request(`/prescriptions${qs}`);
-        },
-
-        verifyPrescription: (rxId, status) => {
-            return request(`/prescriptions/${rxId}/verify`, {
-                method: 'POST',
-                body: JSON.stringify({ status })
-            });
-        },
 
         // Inventory & Batches
         getInventoryAlerts: (status = '') => {
